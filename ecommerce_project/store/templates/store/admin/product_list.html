@@ -1,0 +1,195 @@
+{% extends 'store/base.html' %}
+
+{% block title %}Admin - Products{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fas fa-boxes"></i> Manage Products</h1>
+        <div>
+            <a href="{% url 'admin_dashboard' %}" class="btn btn-secondary me-2">
+                <i class="fas fa-arrow-left"></i> Dashboard
+            </a>
+            <a href="{% url 'add_product' %}" class="btn btn-success">
+                <i class="fas fa-plus"></i> Add New Product
+            </a>
+        </div>
+    </div>
+
+    <!-- Products Table -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-list"></i> All Products ({{ products.count }})</h5>
+        </div>
+        <div class="card-body">
+            {% if products %}
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Image</th>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Stock</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in products %}
+                        <tr>
+                            <td><strong>#{{ product.id }}</strong></td>
+                            <td>
+                                {% if product.image %}
+                                <img src="{{ product.image.url }}" alt="{{ product.name }}" 
+                                     class="img-thumbnail" style="width: 50px; height: 50px; object-fit: cover;">
+                                {% else %}
+                                <div class="bg-light d-flex align-items-center justify-content-center" 
+                                     style="width: 50px; height: 50px;">
+                                    <i class="fas fa-image text-muted"></i>
+                                </div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <strong>{{ product.name }}</strong>
+                                <br>
+                                <small class="text-muted">{{ product.description|truncatewords:5 }}</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-info">{{ product.category.name }}</span>
+                            </td>
+                            <td>
+                                <strong class="text-success">${{ product.price }}</strong>
+                            </td>
+                            <td>
+                                {% if product.stock_quantity > 10 %}
+                                <span class="badge bg-success">{{ product.stock_quantity }}</span>
+                                {% elif product.stock_quantity > 0 %}
+                                <span class="badge bg-warning">{{ product.stock_quantity }}</span>
+                                {% else %}
+                                <span class="badge bg-danger">Out of Stock</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if product.stock_quantity > 0 %}
+                                <span class="badge bg-success">Active</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small>{{ product.created_at|date:"M d, Y" }}</small>
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a href="/admin/store/product/{{ product.id }}/change/" 
+                                       target="_blank" 
+                                       class="btn btn-sm btn-outline-primary"
+                                       title="Edit in Django Admin">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="{% url 'edit_product' product.id %}" 
+                                       class="btn btn-sm btn-outline-info"
+                                       title="Quick Edit">
+                                        <i class="fas fa-pencil-alt"></i>
+                                    </a>
+                                    <button type="button" 
+                                            class="btn btn-sm btn-outline-danger" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#deleteModal{{ product.id }}"
+                                            title="Delete Product">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+
+                                
+                                <div class="modal fade" id="deleteModal{{ product.id }}" tabindex="-1">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title">Confirm Delete</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <p>Are you sure you want to delete <strong>"{{ product.name }}"</strong>?</p>
+                                                <p class="text-danger"><small>This action cannot be undone.</small></p>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                <form method="post" action="{% url 'delete_product' product.id %}" class="d-inline">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-danger">Delete Product</button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
+                <h4 class="text-muted">No Products Found</h4>
+                <p class="text-muted">Get started by adding your first product.</p>
+                <a href="{% url 'add_product' %}" class="btn btn-success btn-lg">
+                    <i class="fas fa-plus"></i> Add Your First Product
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Stock Summary -->
+    <div class="row mt-4">
+        <div class="col-md-4">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h5><i class="fas fa-boxes"></i> In Stock</h5>
+                    <h3>{{ products|length }}</h3>
+                    <p>Total Products</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <h5><i class="fas fa-exclamation-triangle"></i> Low Stock</h5>
+                    <h3>{{ products|length }}</h3>
+                    <p>Products to Restock</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-danger text-white">
+                <div class="card-body text-center">
+                    <h5><i class="fas fa-times-circle"></i> Out of Stock</h5>
+                    <h3>0</h3>
+                    <p>Unavailable Products</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .table th {
+        border-top: none;
+        font-weight: 600;
+    }
+    .img-thumbnail {
+        border-radius: 0.25rem;
+    }
+    .btn-group .btn {
+        border-radius: 0.25rem;
+        margin-right: 2px;
+    }
+</style>
+{% endblock %}

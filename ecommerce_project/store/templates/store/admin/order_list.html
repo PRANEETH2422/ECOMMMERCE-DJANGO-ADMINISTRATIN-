@@ -1,0 +1,206 @@
+{% extends 'store/base.html' %}
+
+{% block title %}Admin - Orders{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fas fa-shopping-cart"></i> Manage Orders</h1>
+        <div>
+            <a href="{% url 'admin_dashboard' %}" class="btn btn-secondary me-2">
+                <i class="fas fa-arrow-left"></i> Dashboard
+            </a>
+            <div class="btn-group">
+                <a href="{% url 'admin_orders' %}" class="btn btn-outline-primary">All Orders</a>
+                <a href="{% url 'admin_orders' %}?status=pending" class="btn btn-outline-warning">Pending</a>
+                <a href="{% url 'admin_orders' %}?status=processing" class="btn btn-outline-info">Processing</a>
+                <a href="{% url 'admin_orders' %}?status=shipped" class="btn btn-outline-primary">Shipped</a>
+                <a href="{% url 'admin_orders' %}?status=delivered" class="btn btn-outline-success">Delivered</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-list"></i> All Orders ({{ orders.count }})</h5>
+            <div class="text-muted">
+                {% if request.GET.status %}
+                Showing: {{ request.GET.status|title }} Orders
+                {% else %}
+                Showing: All Orders
+                {% endif %}
+            </div>
+        </div>
+        <div class="card-body">
+            {% if orders %}
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Customer</th>
+                            <th>Items</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Payment</th>
+                            <th>Date</th>
+                            <th>Shipping Address</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                        <tr>
+                            <td>
+                                <strong>#{{ order.id }}</strong>
+                                <br>
+                                <small class="text-muted">{{ order.created_at|timesince }} ago</small>
+                            </td>
+                            <td>
+                                <strong>{{ order.user.username }}</strong>
+                                <br>
+                                <small class="text-muted">{{ order.user.email }}</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary">{{ order.items.count }} items</span>
+                            </td>
+                            <td>
+                                <strong class="text-success">${{ order.total_amount }}</strong>
+                            </td>
+                            <td>
+                                <span class="badge 
+                                    {% if order.status == 'delivered' %}bg-success
+                                    {% elif order.status == 'shipped' %}bg-info
+                                    {% elif order.status == 'processing' %}bg-warning
+                                    {% else %}bg-secondary{% endif %}">
+                                    {{ order.get_status_display }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if order.payment_status %}
+                                <span class="badge bg-success">Paid</span>
+                                {% else %}
+                                <span class="badge bg-danger">Unpaid</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small>{{ order.created_at|date:"M d, Y" }}</small>
+                                <br>
+                                <small class="text-muted">{{ order.created_at|time }}</small>
+                            </td>
+                            <td>
+                                <small>{{ order.shipping_address|truncatewords:3 }}</small>
+                            </td>
+                            <td>
+                                <div class="btn-group-vertical" role="group">
+                                    <a href="{% url 'update_order_status' order.id %}" 
+                                       class="btn btn-sm btn-outline-primary mb-1"
+                                       title="Update Status">
+                                        <i class="fas fa-edit"></i> Status
+                                    </a>
+                                    
+                                    <!-- Payment Status Toggle -->
+                                    <form method="post" action="{% url 'update_payment_status' order.id %}" class="d-inline">
+                                        {% csrf_token %}
+                                        {% if order.payment_status %}
+                                        <input type="hidden" name="payment_status" value="false">
+                                        <button type="submit" class="btn btn-sm btn-outline-warning mb-1" title="Mark as Unpaid">
+                                            <i class="fas fa-times"></i> Unpaid
+                                        </button>
+                                        {% else %}
+                                        <input type="hidden" name="payment_status" value="true">
+                                        <button type="submit" class="btn btn-sm btn-outline-success mb-1" title="Mark as Paid">
+                                            <i class="fas fa-check"></i> Paid
+                                        </button>
+                                        {% endif %}
+                                    </form>
+                                    
+                                    <a href="/admin/store/order/{{ order.id }}/change/" 
+                                       target="_blank" 
+                                       class="btn btn-sm btn-outline-info"
+                                       title="View Details">
+                                        <i class="fas fa-eye"></i> Details
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-inbox fa-4x text-muted mb-3"></i>
+                <h4 class="text-muted">No Orders Found</h4>
+                <p class="text-muted">
+                    {% if request.GET.status %}
+                    No {{ request.GET.status }} orders at the moment.
+                    {% else %}
+                    No orders have been placed yet.
+                    {% endif %}
+                </p>
+                <a href="{% url 'admin_dashboard' %}" class="btn btn-primary">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Order Statistics -->
+    <div class="row mt-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h5><i class="fas fa-clock"></i> Pending</h5>
+                    <h3>{{ orders|length }}</h3>
+                    <p>Orders</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h5><i class="fas fa-cog"></i> Processing</h5>
+                    <h3>0</h3>
+                    <p>Orders</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <h5><i class="fas fa-shipping-fast"></i> Shipped</h5>
+                    <h3>0</h3>
+                    <p>Orders</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h5><i class="fas fa-check-circle"></i> Delivered</h5>
+                    <h3>0</h3>
+                    <p>Orders</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .table th {
+        border-top: none;
+        font-weight: 600;
+    }
+    .btn-group-vertical .btn {
+        margin-bottom: 0.25rem;
+        border-radius: 0.25rem;
+    }
+    .badge {
+        font-size: 0.75em;
+    }
+</style>
+{% endblock %}

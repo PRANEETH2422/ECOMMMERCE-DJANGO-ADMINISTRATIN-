@@ -1,0 +1,39 @@
+{% extends 'store/base.html' %}
+
+{% block title %}Order Success{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-success">
+                <div class="card-header bg-success text-white text-center">
+                    <i class="fas fa-check-circle fa-3x mb-3"></i>
+                    <h3 class="mb-0">Order Successful!</h3>
+                </div>
+                <div class="card-body text-center">
+                    <div class="alert alert-success">
+                        <h4>Thank You for Your Order!</h4>
+                        <p class="mb-0">Your order has been placed successfully.</p>
+                    </div>
+                    
+                    <div class="order-info mb-4 p-3 bg-light rounded">
+                        <h5>Order #{{ order.id }}</h5>
+                        <p><strong>Total Amount:</strong> ${{ order.total_amount }}</p>
+                        <p><strong>Order Date:</strong> {{ order.created_at|date:"M d, Y H:i" }}</p>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'order_detail' order.id %}" class="btn btn-primary">
+                            View Order Details
+                        </a>
+                        <a href="{% url 'product_list' %}" class="btn btn-outline-primary">
+                            Continue Shopping
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
